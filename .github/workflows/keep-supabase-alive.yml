@@ -19,11 +19,12 @@ jobs:
           fi
           URL="${SUPABASE_URL%/}"
           URL="${URL%/rest/v1}"
-          # Real table query (RLS returns [] for anonymous users, but Postgres is hit)
-          code=$(curl -s -o /tmp/out.txt -w "%{http_code}" \
-            "$URL/rest/v1/families?select=id&limit=1" \
+          # Calls the same public function the app uses; it runs a real Postgres query
+          code=$(curl -s -o /tmp/out.txt -w "%{http_code}" -X POST \
+            "$URL/rest/v1/rpc/family_profiles" \
             -H "apikey: $SUPABASE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_KEY")
+            -H "Content-Type: application/json" \
+            -d '{"p_code":"KEEPALIVE"}')
           echo "HTTP $code"
           cat /tmp/out.txt; echo
           if [ "$code" != "200" ]; then echo "Unexpected status, failing"; exit 1; fi
